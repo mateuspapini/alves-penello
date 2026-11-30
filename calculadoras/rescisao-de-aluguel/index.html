@@ -86,12 +86,16 @@
             <input id="al-saida" type="date" aria-describedby="al-saida-erro">
             <p class="erro" id="al-saida-erro" role="alert" hidden></p>
           </div>
-          <div class="campo">
-            <label for="al-multa">Multa do contrato, em aluguéis</label>
-            <input id="al-multa" type="number" inputmode="decimal" min="0" max="12" step="0.5" value="3" aria-describedby="al-multa-dica al-multa-erro">
-            <p class="dica" id="al-multa-dica">Costuma ser de 3 aluguéis. Confira no contrato.</p>
-            <p class="erro" id="al-multa-erro" role="alert" hidden></p>
+        </div>
+        <div class="campo">
+          <label for="al-multa">Qual é o valor da multa prevista no seu contrato? (opcional)</label>
+          <div class="campo__unidade">
+            <input id="al-multa" type="number" inputmode="decimal" min="0" max="12" step="0.5" placeholder="Ex.: 3" aria-describedby="al-multa-dica al-multa-erro">
+            <span>aluguéis</span>
           </div>
+          <label class="aceite aceite--calc"><input type="checkbox" id="al-multa-ns"><span>Não sei informar</span></label>
+          <p class="dica" id="al-multa-dica">Geralmente corresponde a 3 aluguéis, mas pode variar conforme o contrato.</p>
+          <p class="erro" id="al-multa-erro" role="alert" hidden></p>
         </div>
         <fieldset>
           <legend>A saída é por transferência de trabalho determinada pelo empregador?</legend>
@@ -173,7 +177,7 @@
         <h2 class="rodape__h">Calculadoras</h2>
         <ul>
           <li><a href="../../calculadoras/rescisao-de-aluguel/">Rescisão de aluguel</a></li>
-          <li><a href="../../calculadoras/imovel-na-planta/">Imóvel na planta</a></li>
+          <li><a href="../../calculadoras/distrato-imobiliario/">Distrato imobiliário</a></li>
         </ul>
         <h2 class="rodape__h rodape__h--2">Redes</h2>
         <ul>

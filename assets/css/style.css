@@ -527,3 +527,33 @@ legend { margin-bottom: 10px; }
   .js .rv { opacity: 1; transform: none; }
 }
 @media print { .topo, .zap, .consent, .fecho, .rodape { display: none; } body { background: #fff; } }
+
+/* ---------- calculadoras: ajustes de 30/11/2026 ---------- */
+legend.calc__titulo--legenda { font: 500 26px/1.2 var(--ap-serif); letter-spacing: 0; text-transform: none; color: var(--ap-carvao); margin-bottom: 18px; }
+.calc__form > fieldset:first-child + .campo { margin-top: 28px; }
+.escolha--desc span { flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; }
+.escolha--desc b { font: 600 13px/1.4 var(--ap-sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ap-carvao); }
+.escolha--desc small { font-size: 14px; line-height: 1.5; color: var(--ap-cinza); }
+.escolha--desc input:checked + span b { color: var(--ap-marfim); }
+.escolha--desc input:checked + span small { color: var(--ap-bronze-claro); }
+.dica-solta { margin-top: 10px; font-size: 13.5px; color: var(--ap-cinza); }
+.campo__unidade { display: flex; align-items: center; gap: 12px; }
+.campo .campo__unidade input { max-width: 180px; }
+.campo__unidade span { font-size: 15px; color: var(--ap-grafite); }
+.campo input:disabled { background: var(--ap-pedra); color: var(--ap-cinza); }
+.res__marca, .res__relatorio { display: none; }
+.res__destaque { margin-top: 12px; padding: 10px 14px; background: var(--ap-branco); border: 1px solid var(--ap-filete); font-size: 14px; line-height: 1.55; color: var(--ap-carvao); }
+.res__acoes { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--ap-filete); }
+.res__chamada { font-size: 15px; color: var(--ap-grafite); }
+.res__acoes .btn { margin-top: 14px; }
+
+/* versão para impressão ou PDF: só o resultado, com a ressalva completa e a data */
+@media print {
+  body * { visibility: hidden; }
+  .calc__res, .calc__res * { visibility: visible; }
+  .calc__res { position: absolute; left: 0; top: 0; width: 100%; }
+  .res { border-left: 0; padding-left: 0; }
+  .res__acoes { display: none; }
+  .res__marca { display: block; margin-bottom: 18px; font: 600 12px/1.4 var(--ap-sans); letter-spacing: .2em; text-transform: uppercase; color: #000; }
+  .res__relatorio { display: block; margin-top: 24px; padding-top: 14px; border-top: 1px solid #999; font-size: 12px; line-height: 1.6; color: #000; }
+}
