@@ -557,3 +557,8 @@ legend.calc__titulo--legenda { font: 500 26px/1.2 var(--ap-serif); letter-spacin
   .res__marca { display: block; margin-bottom: 18px; font: 600 12px/1.4 var(--ap-sans); letter-spacing: .2em; text-transform: uppercase; color: #000; }
   .res__relatorio { display: block; margin-top: 24px; padding-top: 14px; border-top: 1px solid #999; font-size: 12px; line-height: 1.6; color: #000; }
 }
+
+/* rodapé: Instagram só com o ícone (o nome do perfil fica para leitores de tela) */
+.rodape li a.rodape__insta { display: inline-flex; width: 44px; height: 44px; align-items: center; justify-content: flex-start; padding: 0; }
+.rodape li a.rodape__insta::before { width: 28px; height: 28px; }
+.rodape li a.rodape__insta:hover::before { opacity: .75; }
