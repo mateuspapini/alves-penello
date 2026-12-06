@@ -115,10 +115,11 @@
       if (e.shiftKey && i <= 0) { e.preventDefault(); itens[itens.length - 1].focus(); }
       else if (!e.shiftKey && i === itens.length - 1) { e.preventDefault(); itens[0].focus(); }
     });
-    window.matchMedia("(min-width: 1100px)").addEventListener("change", function (m) { if (m.matches) fechar(false); });
+    window.matchMedia("(min-width: 1200px)").addEventListener("change", function (m) { if (m.matches) fechar(false); });
   }
 
-  /* submenu "Áreas de atuação": abre por clique, toque ou teclado (não depende de passar o mouse) */
+  /* submenus (O escritório, Áreas de atuação, Calculadoras): abrem por clique, toque ou teclado,
+     sem depender de passar o mouse */
   doc.querySelectorAll(".grupo").forEach(function (grupo) {
     var btn = grupo.querySelector(".grupo__btn");
     function abrir(sim) {
@@ -130,8 +131,8 @@
       if (e.key === "Escape" && grupo.classList.contains("aberto")) { e.stopPropagation(); abrir(false); btn.focus(); }
     });
     // no desktop, fecha ao clicar fora ou ao levar o foco para fora do painel
-    doc.addEventListener("click", function (e) { if (!grupo.contains(e.target) && window.innerWidth >= 1100) abrir(false); });
-    grupo.addEventListener("focusout", function (e) { if (window.innerWidth >= 1100 && !grupo.contains(e.relatedTarget)) abrir(false); });
+    doc.addEventListener("click", function (e) { if (!grupo.contains(e.target) && window.innerWidth >= 1200) abrir(false); });
+    grupo.addEventListener("focusout", function (e) { if (window.innerWidth >= 1200 && !grupo.contains(e.relatedTarget)) abrir(false); });
     grupo.querySelectorAll(".submenu a").forEach(function (a) { a.addEventListener("click", function () { abrir(false); }); });
   });
 
@@ -157,45 +158,136 @@
     window.apObservar = function (el) { el.classList.add("visto"); };
   }
 
-  /* ---------- formulário de contato: monta a mensagem e abre o WhatsApp ---------- */
+  /* ---------- formulário de contato: dois botões de envio ----------
+     "Enviar por e-mail" manda os dados ao e-mail do escritório pelo FormSubmit (AP.form_email);
+     "Enviar pelo WhatsApp" monta a mensagem e abre a conversa. O aceite da política e o
+     campo-isca contra robôs valem para os dois. O e-mail só é obrigatório no envio por e-mail. */
   var form = doc.getElementById("form-contato");
   if (form) {
+    var EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     var campos = {
       nome: { el: form.querySelector("#f-nome"), msg: "Informe o seu nome." },
+      email: { el: form.querySelector("#f-email"), msg: "Para enviar por e-mail, informe o seu e-mail." },
       assunto: { el: form.querySelector("#f-assunto"), msg: "Escolha o assunto." },
-      mensagem: { el: form.querySelector("#f-msg"), msg: "Conte em poucas palavras o que está acontecendo." },
+      mensagem: { el: form.querySelector("#f-msg"), msg: "Descreva brevemente a sua demanda." },
       aceite: { el: form.querySelector("#f-aceite"), msg: "Marque a caixa para concordar com a política de privacidade." }
     };
+    var aviso = form.querySelector("#form-aviso");
+    var botoes = [].slice.call(form.querySelectorAll("[data-canal]"));
+    var canal = "email"; // botão usado; Enter num campo equivale ao primeiro botão (e-mail)
+    var enviando = false;
+
     function erro(c, texto) {
       var alvo = doc.getElementById(c.el.id + "-erro");
       c.el.setAttribute("aria-invalid", texto ? "true" : "false");
       alvo.textContent = texto || "";
       alvo.hidden = !texto;
     }
-    function valido(c) { return c.el.type === "checkbox" ? c.el.checked : c.el.value.trim().length > 1; }
+    // devolve a mensagem de erro do campo, ou "" se estiver certo
+    function conferir(c, porEmail) {
+      if (c.el.type === "checkbox") return c.el.checked ? "" : c.msg;
+      var v = c.el.value.trim();
+      if (c === campos.email) {
+        if (!v) return porEmail ? c.msg : "";
+        return EMAIL_VALIDO.test(v) ? "" : "Confira o e-mail digitado.";
+      }
+      return v.length > 1 ? "" : c.msg;
+    }
+    function avisar(texto, tipo) {
+      aviso.textContent = texto || "";
+      aviso.className = "form__aviso" + (tipo ? " form__aviso--" + tipo : "");
+    }
+    function valor(c) { return c.el.value.trim(); }
+
     Object.keys(campos).forEach(function (k) {
       var c = campos[k];
-      c.el.addEventListener("blur", function () { erro(c, valido(c) ? "" : c.msg); });
-      c.el.addEventListener("change", function () { if (valido(c)) erro(c, ""); });
+      c.el.addEventListener("blur", function () { erro(c, conferir(c, false)); });
+      c.el.addEventListener("change", function () { if (!conferir(c, false)) erro(c, ""); });
     });
+    botoes.forEach(function (b) {
+      b.addEventListener("click", function () { canal = b.getAttribute("data-canal"); });
+    });
+
+    function aguardar(sim) {
+      enviando = sim;
+      form.setAttribute("aria-busy", sim ? "true" : "false");
+      botoes.forEach(function (b) { b.disabled = sim; });
+      var btn = form.querySelector('[data-canal="email"]');
+      var rotulo = btn.querySelector("span");
+      if (sim) { btn.setAttribute("aria-busy", "true"); rotulo.setAttribute("data-rotulo", rotulo.textContent); rotulo.textContent = "Enviando…"; }
+      else { btn.removeAttribute("aria-busy"); rotulo.textContent = rotulo.getAttribute("data-rotulo") || rotulo.textContent; }
+    }
+
+    function enviarPorEmail(d) {
+      aguardar(true);
+      var ctrl = window.AbortController ? new AbortController() : null;
+      var limite = setTimeout(function () { if (ctrl) ctrl.abort(); }, 20000);
+      fetch(C.form_email, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({
+          "Nome": d.nome,
+          "E-mail": d.email,
+          "Telefone": d.tel || "Não informado",
+          "Assunto": d.assunto,
+          "Mensagem": d.mensagem,
+          "_replyto": d.email,
+          "_subject": "Contato pelo site: " + d.assunto,
+          "_template": "table",
+          "_captcha": "false"
+        }),
+        signal: ctrl ? ctrl.signal : undefined
+      })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          clearTimeout(limite);
+          aguardar(false);
+          if (!res.ok || String(res.j.success) !== "true") throw new Error(res.j.message || "falha no envio");
+          form.reset();
+          Object.keys(campos).forEach(function (k) { erro(campos[k], ""); });
+          avisar(form.getAttribute("data-ok-email"), "ok");
+          window.apEvento("contato_enviado", { canal: "email" });
+        })
+        .catch(function () {
+          clearTimeout(limite);
+          if (enviando) aguardar(false);
+          avisar(form.getAttribute("data-erro-email"), "erro");
+          window.apEvento("contato_erro", { canal: "email" });
+        });
+    }
+
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      if (form.querySelector("[name=site]").value) return; // campo-isca para robôs
+      if (enviando) return;
+      if (e.submitter && e.submitter.hasAttribute("data-canal")) canal = e.submitter.getAttribute("data-canal");
+      if (form.querySelector("[name=site]").value) return; // campo-isca: só robôs preenchem
+      var porEmail = canal === "email";
+      avisar("");
       var primeiro = null;
       Object.keys(campos).forEach(function (k) {
-        var c = campos[k], ok = valido(c);
-        erro(c, ok ? "" : c.msg);
-        if (!ok && !primeiro) primeiro = c.el;
+        var c = campos[k], msg = conferir(c, porEmail);
+        erro(c, msg);
+        if (msg && !primeiro) primeiro = c.el;
       });
       if (primeiro) return primeiro.focus();
-      var tel = form.querySelector("#f-tel").value.trim();
-      var texto = "Olá! Meu nome é " + campos.nome.el.value.trim() + "." +
-        "\nAssunto: " + form.querySelector("#f-assunto").value +
-        (tel ? "\nTelefone: " + tel : "") +
-        "\n\n" + campos.mensagem.el.value.trim();
-      window.apEvento("contato_enviado", {});
+
+      var d = {
+        nome: valor(campos.nome),
+        email: valor(campos.email),
+        tel: form.querySelector("#f-tel").value.trim(),
+        assunto: campos.assunto.el.value,
+        mensagem: valor(campos.mensagem)
+      };
+      if (porEmail) return enviarPorEmail(d);
+
+      var texto = "Olá! Meu nome é " + d.nome + "." +
+        "\nAssunto: " + d.assunto +
+        (d.email ? "\nE-mail: " + d.email : "") +
+        (d.tel ? "\nTelefone: " + d.tel : "") +
+        "\n\n" + d.mensagem;
+      window.apEvento("contato_enviado", { canal: "whatsapp" });
       window.open(window.apWhatsApp(texto), "_blank", "noopener");
-      doc.getElementById("form-ok").hidden = false;
+      avisar(form.getAttribute("data-ok-wa"), "ok");
     });
   }
 })();

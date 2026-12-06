@@ -132,16 +132,21 @@ a.seta--volta:hover .ico { transform: rotate(180deg) translateX(6px); }
 .menu__lista > li > a[aria-current], .grupo--atual > .grupo__btn { color: var(--ap-bronze); }
 .grupo__btn .ico { flex: none; width: 24px; height: 24px; color: var(--ap-bronze); transition: transform var(--t-medio) var(--ease); }
 .grupo.aberto > .grupo__btn .ico { transform: rotate(180deg); }
-/* Submenu "Áreas de atuação": no celular abre como lista dentro do menu */
+/* Submenus (O escritório, Áreas de atuação, Calculadoras): no celular abrem como lista dentro do menu */
 .submenu { display: none; gap: 20px; padding: 0 0 20px; }
 .grupo.aberto .submenu { display: grid; }
 .submenu__col { display: grid; }
-.submenu a { display: flex; align-items: center; min-height: 44px; padding-left: 16px; font: 400 16px/1.35 var(--ap-sans); color: var(--ap-grafite); transition: color var(--t-rapido); }
-.submenu a.submenu__titulo { padding-left: 0; font: 600 13px/1.4 var(--ap-sans); letter-spacing: .16em; text-transform: uppercase; color: var(--ap-carvao); }
+.submenu a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding-left: 16px; font: 400 16px/1.35 var(--ap-sans); color: var(--ap-grafite); transition: color var(--t-rapido); }
+.submenu .submenu__titulo { display: flex; align-items: center; min-height: 44px; padding-left: 0; font: 600 13px/1.4 var(--ap-sans); letter-spacing: .16em; text-transform: uppercase; color: var(--ap-carvao); }
 .submenu a:hover, .submenu a[aria-current] { color: var(--ap-bronze); }
+/* links "Calcular…": a seta acompanha a última palavra quando o texto quebra de linha */
+.submenu a.submenu__acao { display: block; padding-block: 11px; }
+.submenu__acao .nobr { white-space: nowrap; }
+.submenu__acao .ico { display: inline-block; width: 18px; height: 18px; margin-left: 8px; vertical-align: -4px; color: var(--ap-bronze); transition: transform var(--t-medio) var(--ease); }
+.submenu__acao:hover .ico { transform: translateX(4px); }
 .menu__cta { width: 100%; }
 
-@media (min-width: 1100px) {
+@media (min-width: 1200px) {
   .burger { display: none; }
   .menu { position: static; flex-direction: row; align-items: center; gap: 36px; padding: 0; background: none; overflow: visible; visibility: visible; opacity: 1; }
   .menu__lista { display: flex; align-items: center; gap: 30px; }
@@ -159,7 +164,11 @@ a.seta--volta:hover .ico { transform: rotate(180deg) translateX(6px); }
   .grupo.aberto .submenu { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
   .submenu__col { align-content: start; }
   .submenu a { padding-left: 0; min-height: 40px; font-size: 14.5px; }
-  .submenu a.submenu__titulo { min-height: 44px; margin-bottom: 6px; border-bottom: 1px solid var(--ap-filete); }
+  .submenu .submenu__titulo { min-height: 44px; margin-bottom: 6px; border-bottom: 1px solid var(--ap-filete); }
+  /* O escritório: uma coluna só, sem título */
+  .submenu--escritorio { grid-template-columns: 1fr; width: 248px; padding-block: 14px 12px; }
+  /* Calculadoras: os dois públicos um embaixo do outro (os títulos são longos para duas colunas) */
+  .submenu--calculadoras { grid-template-columns: 1fr; gap: 14px; width: 404px; }
   .menu__cta { width: auto; min-height: 46px; padding: 10px 20px; font-size: 12px; letter-spacing: .16em; }
 }
 
@@ -175,6 +184,13 @@ a.seta--volta:hover .ico { transform: rotate(180deg) translateX(6px); }
 .hero__foto img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 30%; }
 .hero__foto figcaption { margin-top: 12px; font-size: 13px; color: var(--ap-cinza); }
 @media (min-width: 600px) { .hero__acoes, .acoes { flex-direction: row; flex-wrap: wrap; } }
+/* hero com três botões: os dois primeiros lado a lado e o das calculadoras embaixo, na largura dos
+   dois. Onde não cabe (coluna de texto estreita), um embaixo do outro, todos da mesma largura. */
+@media (min-width: 600px) { .hero__acoes { flex-direction: column; align-items: stretch; max-width: 520px; } }
+@media (min-width: 640px) and (max-width: 899px), (min-width: 1200px) {
+  .hero__acoes { display: grid; grid-template-columns: repeat(2, auto); justify-content: start; max-width: none; }
+  .hero__acoes > :nth-child(3) { grid-column: 1 / -1; }
+}
 @media (min-width: 900px) {
   .hero { padding-top: 56px; }
   .hero__grid { grid-template-columns: 7fr 5fr; gap: 72px; align-items: center; }
@@ -357,6 +373,9 @@ a.seta--volta:hover .ico { transform: rotate(180deg) translateX(6px); }
 .fecho__grid { display: grid; gap: 32px; }
 .fecho__acoes { display: flex; flex-direction: column; gap: 12px; }
 @media (min-width: 900px) { .fecho__grid { grid-template-columns: 7fr 5fr; gap: 48px; align-items: center; } .fecho__acoes { align-items: stretch; max-width: 340px; justify-self: end; width: 100%; } }
+/* prazo de resposta, logo abaixo dos botões de contato */
+.prazo { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 14px; line-height: 1.5; color: var(--ap-grafite); }
+.prazo .ico { flex: none; width: 18px; height: 18px; color: var(--ap-bronze); }
 
 /* ---------- formulários ---------- */
 .campo { display: grid; gap: 8px; }
@@ -470,6 +489,22 @@ legend { margin-bottom: 10px; }
 .contato__form { background: var(--ap-branco); border: 1px solid var(--ap-filete); padding: 28px 20px; }
 .contato__form .btn { width: 100%; margin-top: 28px; }
 @media (min-width: 600px) { .contato__form { padding: 40px; } }
+/* dois botões de envio (e-mail e WhatsApp): lado a lado quando o formulário tem largura para isso,
+   um embaixo do outro no celular, onde lado a lado o texto ficaria espremido */
+.contato__form { container-type: inline-size; }
+.form__intro { margin: -12px 0 24px; font-size: 15px; color: var(--ap-cinza); }
+.form__envio { display: grid; gap: 12px; margin-top: 28px; }
+.contato__form .form__envio .btn { margin-top: 0; gap: 10px; padding-inline: 12px; }
+@container (min-width: 480px) {
+  .form__envio { grid-template-columns: 1fr 1fr; }
+  .contato__form .form__envio .btn { gap: 8px; padding-inline: 14px; font-size: 12px; letter-spacing: .1em; }
+  .form__envio .btn .ico { width: 18px; height: 18px; }
+}
+.btn[aria-busy="true"] { opacity: 1; cursor: progress; }
+.form__prazo { margin-top: 16px; }
+.form__aviso { margin-top: 20px; padding: 14px 18px; border-left: var(--ap-linha); background: var(--ap-marfim); font-size: 15px; line-height: 1.55; color: var(--ap-carvao); }
+.form__aviso:empty { margin: 0; padding: 0; border: 0; }
+.form__aviso--erro { border-left-color: var(--ap-erro); }
 @media (min-width: 1000px) { .contato { grid-template-columns: 5fr 6fr; gap: 88px; align-items: start; } }
 
 /* ---------- texto legal ---------- */
