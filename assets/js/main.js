@@ -158,6 +158,199 @@
     window.apObservar = function (el) { el.classList.add("visto"); };
   }
 
+  /* ---------- avaliações do Google ----------
+     A seção já vem com texto e botões. Quando ela se aproxima da tela, o navegador busca no Google
+     (Places API, com a chave restrita aos endereços do site) a nota, o total e até 5 avaliações,
+     e monta o carrossel. Nada é guardado, porque as regras do Google não permitem. Se a busca
+     falhar, a seção continua como veio do servidor. */
+  var secoesAv = doc.querySelectorAll("[data-avaliacoes]");
+  if (secoesAv.length && C.google_maps_key && C.google_place && window.fetch) {
+    var pedidoAv = null;
+    var calmo = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var ESTRELA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg>';
+    var SETA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg>';
+    var noAv = function (tag, classe, texto) {
+      var e = doc.createElement(tag);
+      if (classe) e.className = classe;
+      if (texto != null) e.textContent = texto;
+      return e;
+    };
+    var notaBr = function (n) { return (Math.round(n * 10) / 10).toFixed(1).replace(".", ","); };
+    var linkSeguro = function (u) { return typeof u === "string" && /^https:\/\//.test(u) ? u : ""; };
+    var estrelasAv = function (n, rotulo) {
+      var s = noAv("span", "av-estrelas");
+      s.setAttribute("role", "img");
+      s.setAttribute("aria-label", rotulo);
+      var html = "";
+      for (var i = 1; i <= 5; i++) html += ESTRELA.replace("<svg", '<svg class="' + (i <= Math.round(n) ? "cheia" : "vazia") + '"');
+      s.innerHTML = html;
+      return s;
+    };
+    var buscarAv = function () {
+      if (!pedidoAv) {
+        var ctl = "AbortController" in window ? new AbortController() : null;
+        var t = ctl ? setTimeout(function () { ctl.abort(); }, 10000) : 0;
+        pedidoAv = fetch("https://places.googleapis.com/v1/places/" + encodeURIComponent(C.google_place) +
+          "?fields=rating,userRatingCount,reviews&languageCode=pt-BR&key=" + encodeURIComponent(C.google_maps_key),
+          ctl ? { signal: ctl.signal } : {})
+          .then(function (r) { clearTimeout(t); if (!r.ok) throw new Error("Google " + r.status); return r.json(); });
+      }
+      return pedidoAv;
+    };
+
+    var montarAv = function (sec, d) {
+      var lista = ((d && d.reviews) || []).filter(function (r) { return r && r.text && r.text.text; });
+      if (!lista.length || !d.rating) return;
+      var resumo = sec.querySelector("[data-av-resumo]");
+      var caixa = sec.querySelector("[data-av-carrossel]");
+      var intro = sec.querySelector("[data-av-intro]");
+      var todas = sec.querySelector("[data-av-todas]");
+
+      /* nota, estrelas e total. "Google Maps" é a atribuição que o Google pede quando não há mapa na página */
+      resumo.textContent = "";
+      resumo.appendChild(noAv("span", "av-nota", notaBr(d.rating)));
+      resumo.appendChild(estrelasAv(d.rating, "Nota " + notaBr(d.rating) + " de 5"));
+      if (d.userRatingCount) {
+        resumo.appendChild(noAv("span", "av-total", d.userRatingCount + (d.userRatingCount === 1 ? " avaliação" : " avaliações") + " no Google Maps"));
+      }
+
+      /* um cartão por avaliação, com o texto, a nota e o autor como o Google entrega */
+      var trilho = noAv("ul", "av-trilho");
+      trilho.setAttribute("tabindex", "0");
+      trilho.setAttribute("aria-label", "Avaliações. Use as setas do teclado para passar.");
+      lista.forEach(function (r, i) {
+        var li = noAv("li", "av-slide");
+        li.setAttribute("aria-roledescription", "avaliação");
+        li.setAttribute("aria-label", (i + 1) + " de " + lista.length);
+        var cartao = noAv("figure", "av-cartao");
+        cartao.appendChild(estrelasAv(r.rating || 0, "Nota " + (r.rating || 0) + " de 5"));
+        var texto = noAv("blockquote", "av-texto");
+        texto.appendChild(noAv("p", null, "\u201C" + String(r.text.text).trim() + "\u201D"));
+        cartao.appendChild(texto);
+        var mais = noAv("button", "av-mais", "Ler mais");
+        mais.type = "button";
+        mais.hidden = true;
+        mais.setAttribute("aria-expanded", "false");
+        mais.addEventListener("click", function () {
+          var aberto = texto.classList.toggle("aberto");
+          mais.textContent = aberto ? "Ler menos" : "Ler mais";
+          mais.setAttribute("aria-expanded", aberto ? "true" : "false");
+        });
+        cartao.appendChild(mais);
+        var a = r.authorAttribution || {};
+        var nome = (a.displayName || "Cliente no Google").trim();
+        var autor = noAv("figcaption", "av-autor");
+        var inicial = noAv("span", "av-inicial", nome.charAt(0).toUpperCase());
+        inicial.setAttribute("aria-hidden", "true");
+        var foto = linkSeguro(a.photoUri);
+        if (foto) {
+          var img = noAv("img", "av-foto");
+          img.alt = "";
+          img.width = 44;
+          img.height = 44;
+          img.loading = "lazy";
+          img.decoding = "async";
+          img.referrerPolicy = "no-referrer";
+          img.onerror = function () { if (img.parentNode) img.parentNode.replaceChild(inicial, img); };
+          img.src = foto;
+          autor.appendChild(img);
+        } else {
+          autor.appendChild(inicial);
+        }
+        var perfil = linkSeguro(a.uri);
+        var nomeEl = noAv(perfil ? "a" : "span", "av-nome", nome);
+        if (perfil) { nomeEl.href = perfil; nomeEl.target = "_blank"; nomeEl.rel = "noopener nofollow"; }
+        autor.appendChild(nomeEl);
+        if (r.relativePublishTimeDescription) autor.appendChild(noAv("span", "av-quando", r.relativePublishTimeDescription + " · Google"));
+        cartao.appendChild(autor);
+        li.appendChild(cartao);
+        trilho.appendChild(li);
+      });
+
+      /* setas e pontos; no celular também dá para arrastar */
+      var atual = 0;
+      var pontos = [];
+      var passo = function () {
+        var s = trilho.firstChild;
+        return s ? s.getBoundingClientRect().width + (parseFloat(getComputedStyle(trilho).columnGap) || 0) : 1;
+      };
+      var marcar = function (i) {
+        atual = i;
+        pontos.forEach(function (b, j) { b.setAttribute("aria-current", j === i ? "true" : "false"); });
+      };
+      var ir = function (i) {
+        var n = lista.length;
+        i = (i + n) % n;
+        trilho.scrollTo({ left: i * passo(), behavior: calmo ? "auto" : "smooth" });
+        marcar(i);
+      };
+      var controles = noAv("div", "av-controles");
+      var ant = noAv("button", "av-seta av-seta--ant");
+      ant.type = "button";
+      ant.setAttribute("aria-label", "Avaliação anterior");
+      ant.innerHTML = SETA;
+      var listaPontos = noAv("div", "av-pontos");
+      lista.forEach(function (r, i) {
+        var b = noAv("button", "av-ponto");
+        b.type = "button";
+        b.setAttribute("aria-label", "Ir para a avaliação " + (i + 1));
+        b.addEventListener("click", function () { ir(i); });
+        listaPontos.appendChild(b);
+        pontos.push(b);
+      });
+      var prox = noAv("button", "av-seta");
+      prox.type = "button";
+      prox.setAttribute("aria-label", "Próxima avaliação");
+      prox.innerHTML = SETA;
+      ant.addEventListener("click", function () { ir(atual - 1); });
+      prox.addEventListener("click", function () { ir(atual + 1); });
+      controles.appendChild(ant);
+      controles.appendChild(listaPontos);
+      controles.appendChild(prox);
+      var quadro = 0;
+      trilho.addEventListener("scroll", function () {
+        cancelAnimationFrame(quadro);
+        quadro = requestAnimationFrame(function () { marcar(Math.round(trilho.scrollLeft / passo())); });
+      }, { passive: true });
+      marcar(0);
+
+      caixa.textContent = "";
+      caixa.setAttribute("role", "region");
+      caixa.setAttribute("aria-roledescription", "carrossel");
+      caixa.setAttribute("aria-label", "Avaliações do Google");
+      caixa.appendChild(trilho);
+      if (lista.length > 1) caixa.appendChild(controles);
+      intro.hidden = true;
+      resumo.hidden = false;
+      caixa.hidden = false;
+      if (todas) todas.textContent = "Ver todas no Google";
+
+      /* "Ler mais" só aparece nos textos que foram cortados */
+      var conferirCortes = function () {
+        trilho.querySelectorAll(".av-cartao").forEach(function (c) {
+          var t = c.querySelector(".av-texto");
+          if (t.classList.contains("aberto")) return;
+          c.querySelector(".av-mais").hidden = t.scrollHeight <= t.clientHeight + 2;
+        });
+      };
+      requestAnimationFrame(conferirCortes);
+      var espera = 0;
+      window.addEventListener("resize", function () { clearTimeout(espera); espera = setTimeout(conferirCortes, 150); });
+    };
+
+    secoesAv.forEach(function (sec) {
+      var carregar = function () { buscarAv().then(function (d) { montarAv(sec, d); }, function () {}); };
+      if ("IntersectionObserver" in window) {
+        var obs = new IntersectionObserver(function (es) {
+          if (es.some(function (e) { return e.isIntersecting; })) { obs.disconnect(); carregar(); }
+        }, { rootMargin: "600px 0px" });
+        obs.observe(sec);
+      } else {
+        carregar();
+      }
+    });
+  }
+
   /* ---------- formulário de contato: dois botões de envio ----------
      "Enviar por e-mail" manda os dados ao e-mail do escritório pelo FormSubmit (AP.form_email);
      "Enviar pelo WhatsApp" monta a mensagem e abre a conversa. O aceite da política e o
